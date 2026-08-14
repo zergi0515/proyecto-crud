@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistema de Gestión CRUD</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    form { margin-bottom: 20px; display: flex; gap: 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background-color: #f4f4f4; }
+    button { cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <h2>Gestión de Contactos / Estudiantes</h2>
+
+  <!-- Formulario para Crear / Editar -->
+  <form id="crudForm">
+    <input type="hidden" id="editIndex">
+    <input type="text" id="nombre" placeholder="Nombre completo" required>
+    <input type="email" id="correo" placeholder="Correo electrónico" required>
+    <button type="submit" id="btnSubmit">Guardar</button>
+  </form>
+
+  <!-- Tabla de Registros -->
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Correo</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaCuerpo"></tbody>
+  </table>
+
+  <script>
+    const form = document.getElementById('crudForm');
+    const inputNombre = document.getElementById('nombre');
+    const inputCorreo = document.getElementById('correo');
+    const editIndex = document.getElementById('editIndex');
+    const btnGuardar = document.getElementById('btnGuardar');
+    const tablaCuerpo = document.getElementById('tablaCuerpo');
+
+    const KEY = 'crud_datos';
+
+    function obtenerDatos() {
+      const datos = localStorage.getItem(KEY);
+      return datos ? JSON.parse(datos) : [];
+    }
+
+    function guardarDatos(arreglo) {
+      localStorage.setItem(KEY, JSON.stringify(arreglo));
+    }
+
+    function renderizar() {
+      const lista = obtenerDatos();
+      tablaCuerpo.innerHTML = '';
+
+      lista.forEach((item, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.nombre}</td>
+          <td>${item.correo}</td>
+          <td>
+            <button onclick="editar(${index})">Editar</button>
+            <button onclick="eliminar(${index})">Eliminar</button>
+          </td>
+        `;
+        tablaCuerpo.appendChild(tr);
+      });
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nombre = inputNombre.value.trim();
+      const correo = inputCorreo.value.trim();
+      const idx = parseInt(editIndex.value);
+      const lista = obtenerDatos();
+
+      if (idx === -1) {
+        lista.push({ nombre, correo });
+      } else {
+        lista[idx] = { nombre, correo };
+        editIndex.value = -1;
+        btnGuardar.textContent = 'Guardar';
+      }
+
+      guardarDatos(lista);
+      form.reset();
+      renderizar();
+    });
+
+    window.editar = function(index) {
+      const lista = obtenerDatos();
+      inputNombre.value = lista[index].nombre;
+      inputCorreo.value = lista[index].correo;
+      editIndex.value = index;
+      btnGuardar.textContent = 'Actualizar';
+    };
+
+    window.eliminar = function(index) {
+      const lista = obtenerDatos();
+      lista.splice(index, 1);
+      guardarDatos(lista);
+      renderizar();
+    };
+
+    document.addEventListener('DOMContentLoaded', renderizar);
+  </script>
